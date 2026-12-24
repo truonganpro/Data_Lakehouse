@@ -44,6 +44,10 @@ minio/
 dagster_home/storage/
 dagster_home/logs/
 dagster_home/compute_logs/
+dagster_home/local_artifact_storage/
+dagster_home/.telemetry/
+dagster_home/.nux/
+*.pem
 
 # Notebooks
 .ipynb_checkpoints/

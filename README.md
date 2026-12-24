@@ -1,46 +1,54 @@
-# Data Lakehouse - Modern Data Stack
+# E-commerce Data Lakehouse
 
-Hệ thống Data Lakehouse hoàn chỉnh với ETL Pipeline, OLAP Query Engine, AI Chatbot, và BI Dashboards.
+An end-to-end lakehouse for e-commerce sales analytics and forecasting, running locally on Docker Compose. It loads about 100,000 orders from the [Olist dataset](https://www.kaggle.com/datasets/olistbr/brazilian-ecommerce) into MySQL, moves them through a 4-layer Medallion architecture on Delta Lake, and serves dashboards, forecasts and a Vietnamese Text-to-SQL chatbot.
 
-## 🏗️ Kiến trúc
+Graduation thesis (9.1/10), Data Engineering, HCMUTE. Team: Le Luong Truong An and Hoang Uyen.
 
+## What it does
+
+| Layer | Content |
+|---|---|
+| Bronze | 9 raw tables extracted from MySQL |
+| Silver | 10 cleaned and typed tables |
+| Gold | 10 tables in a star schema |
+| Platinum | 7 datamarts: monthly sales, seller KPIs, customer lifecycle, delivery SLA, payment mix, best sellers, price bands |
+
+- **Orchestration:** Dagster assets with a custom Spark/Delta IO manager and a daily OPTIMIZE/VACUUM job
+- **Query and BI:** Trino over Delta tables, Metabase and Streamlit dashboards
+- **Forecasting:** LightGBM, evaluated by sMAPE and tracked in MLflow
+- **Chat service:** FastAPI turns Vietnamese questions into SQL, with a table whitelist, row limits, rate limiting and audit logging
+
+## Architecture
+
+```mermaid
+flowchart LR
+  A[(MySQL)] --> B[Bronze] --> C[Silver] --> D[Gold] --> E[Platinum]
+  subgraph Delta Lake on MinIO
+    B
+    C
+    D
+    E
+  end
+  S[Spark + Dagster] -.-> B
+  E --> T[Trino]
+  D --> T
+  T --> M[Metabase]
+  T --> U[Streamlit]
+  T --> H[Chat service]
+  D --> L[LightGBM + MLflow] --> E
 ```
-┌─────────────────────────────────────────────────────────┐
-│              USER INTERFACES                            │
-├──────────┬──────────┬──────────┬───────────────────────┤
-│ Streamlit│ Metabase │  Dagster │   Chat Service        │
-│  :8501   │  :3000   │  :3001   │      :8001            │
-└──────────┴──────────┴──────────┴───────────────────────┘
-         ↓           ↓           ↓              ↓
-┌─────────────────────────────────────────────────────────┐
-│         QUERY & PROCESSING LAYER                        │
-├──────────┬──────────┬──────────┬───────────────────────┤
-│   Trino  │  Spark   │  MLflow  │   Chat Service        │
-│  :8082   │  :8080   │  :5000   │      :8001            │
-└──────────┴──────────┴──────────┴───────────────────────┘
-         ↓           ↓           ↓              ↓
-┌─────────────────────────────────────────────────────────┐
-│         STORAGE & METADATA LAYER                        │
-├──────────┬──────────┬──────────┬───────────────────────┤
-│Delta Lake│   MinIO   │   MySQL  │      Qdrant          │
-│(Lakehouse)│ (S3)    │(Metadata)│   (Vector DB)        │
-└──────────┴──────────┴──────────┴───────────────────────┘
-```
 
-## 📋 Yêu cầu hệ thống
+The setup guide below is in Vietnamese.
 
-- **Docker**: 20.10+ và Docker Compose 2.0+
-- **Disk Space**: Tối thiểu 20GB trống
-- **RAM**: Tối thiểu 8GB (khuyến nghị 16GB)
-- **OS**: Linux, macOS, hoặc Windows với WSL2
+**Yêu cầu:** Docker 20.10+, Docker Compose 2.0+, 20 GB ổ đĩa trống, RAM 8 GB trở lên (nên có 16 GB).
 
-## 🚀 Quick Start
+## Quick Start
 
 ### 1. Clone repository
 
 ```bash
-git clone <repository-url>
-cd Data_lakehouse
+git clone https://github.com/truonganpro/Data_Lakehouse.git
+cd Data_Lakehouse
 ```
 
 ### 2. Download dataset (nếu chưa có)
@@ -71,7 +79,7 @@ Sau khi setup hoàn tất, truy cập:
 - **MinIO Console**: http://localhost:9001 (minio/minio123)
 - **Chat Service API**: http://localhost:8001
 
-## 📦 Cấu trúc dự án
+## Cấu trúc dự án
 
 ```
 Data_lakehouse/
@@ -91,7 +99,7 @@ Data_lakehouse/
 └── env.example           # Environment template
 ```
 
-## 🔧 Cấu hình
+## Cấu hình
 
 ### Environment Variables
 
@@ -114,7 +122,7 @@ GOOGLE_API_KEY=your_google_api_key_here
 - `GOOGLE_API_KEY`: Google Gemini API key (cho Chat Service)
 - `LLM_API_KEY`: OpenAI API key (tùy chọn)
 
-## 📊 Data Pipeline
+## Data Pipeline
 
 ### Medallion Architecture
 
@@ -175,7 +183,7 @@ docker exec -it spark-master bash /scripts/optimize_lakehouse.sh
 - `dm_category_price_bands`
 - `forecast_monitoring`
 
-## 🛠️ Các lệnh hữu ích
+## Các lệnh hữu ích
 
 ### Docker Compose
 
@@ -212,7 +220,7 @@ make down
 make rebuild
 ```
 
-## 🐛 Troubleshooting
+## Troubleshooting
 
 ### Services không start
 
@@ -232,38 +240,20 @@ make rebuild
 2. Test API: `curl http://localhost:8001/healthz`
 3. Xem logs: `docker compose logs chat_service`
 
-## 📚 Tài liệu
+## Tài liệu
 
 - [Chat Service Guide](docs/chat_service_guide.md)
 - [Data Dictionary](docs/data_dictionary.md)
 - [KPI Definitions](docs/kpi_definitions.md)
 - [Forecast Documentation](docs/forecast/README_forecast.md)
 
-## 🔒 Bảo mật
+## Bảo mật
 
 - **Không commit** file `.env` vào git
 - Đổi passwords mặc định trong production
 - Sử dụng environment variables cho API keys
 - Giới hạn network access trong docker-compose
 
-## 📝 License
+## License
 
 MIT License
-
-## 👤 Author
-
-**Truong An**
-
-- Project Creator & Developer
-- Data Lakehouse - Modern Data Stack
-- License: MIT
-
-> Thông tin tác giả cũng có thể được tìm thấy trong:
-> - `AUTHORS.md` - Chi tiết về tác giả
-> - `app/app.py` - Footer của Streamlit dashboard
-> - Git commit history (nếu có)
-
----
-
-**Happy Data Engineering! 🚀**
-
